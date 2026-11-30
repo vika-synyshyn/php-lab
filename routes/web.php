@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DestinationController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HotelController;
 use App\Http\Controllers\ItineraryDayController;
 use App\Http\Controllers\PaymentController;
@@ -17,12 +18,8 @@ use App\Http\Controllers\TravelerController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Головна сторінка
-Route::get('/', function () {
-    return view('home');
-})->name('home');
+Route::view('/', 'home')->name('home');
 
-// Маршрути автентифікації
 Route::get('/login', [AuthController::class, 'create'])
     ->middleware('guest')
     ->name('login');
@@ -35,16 +32,9 @@ Route::post('/logout', [AuthController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-// Перевірка стану системи
-Route::get('/health', function () {
-    return response()->json([
-        'status' => 'OK',
-        'application' => 'Tour Operator System',
-        'timestamp' => now()->toIso8601String(),
-    ], 200);
-})->name('health');
+Route::get('/health', [HealthController::class, 'index'])
+    ->name('health');
 
-// Маршрути туристичних пропозицій
 Route::prefix('tours')->name('tours.')->group(function () {
 
     Route::get('/search', [TourSearchController::class, 'search'])
