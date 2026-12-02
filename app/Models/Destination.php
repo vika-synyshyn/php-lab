@@ -25,4 +25,13 @@ class Destination extends Model
     {
         return $this->hasMany(Hotel::class);
     }
+
+    protected function casts(): array
+    {
+        return [
+            'country' => 'string',
+            'region' => 'string',
+            'city' => 'string',
+        ];
+    }
 }

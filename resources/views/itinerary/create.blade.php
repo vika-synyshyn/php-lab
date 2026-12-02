@@ -9,40 +9,19 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ route('itinerary.store') }}" method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
+
+            <form action="{{ route('itinerary.store') }}" method="POST">
                 @csrf
 
-                <div class="mb-3">
-                    <label class="form-label">Туристична пропозиція</label>
 
-                    <select name="tour_id"
-                        class="form-select @error('tour_id') is-invalid @enderror">
+                @include('itinerary.form')
 
-                        <option value="">Оберіть тур</option>
-
-                        @foreach ($tours as $tour)
-                            <option value="{{ $tour->id }}"
-                                @selected(old('tour_id') == $tour->id)>
-                                {{ $tour->title }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    @error('tour_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <x-form.input name="day_number"
-                    label="Номер дня" type="number" min="1" required />
-
-                <x-form.input name="title"
-                    label="Назва дня подорожі" required />
-
-                <x-form.input name="activities"
-                    label="Заплановані заходи" required />
-
-                <button type="submit" class="btn btn-success">
+                <button type="submit" class="btn btn-primary">
                     Зберегти
                 </button>
 

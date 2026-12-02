@@ -9,50 +9,23 @@
         </div>
 
         <div class="card-body">
-            <p><strong>Тур:</strong> {{ $tour->title }}</p>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
 
-            <p><strong>Модератор:</strong>
-                {{ $record->moderator->full_name }}
-            </p>
-
-            <form action="{{ route('tours.moderation.update', [$tour->id, $record->id]) }}"
-                method="POST" novalidate>
-
+            <form action="{{ route('tours.moderation.update', [$tour->id, $record->id]) }}" method="POST">
                 @csrf
                 @method('PUT')
 
-                <div class="mb-3">
-                    <label class="form-label">Рішення</label>
-
-                    <select name="decision"
-                        class="form-select @error('decision') is-invalid @enderror">
-
-                        <option value="approved"
-                            @selected(old('decision', $record->decision) == 'approved')>
-                            Схвалити
-                        </option>
-
-                        <option value="rejected"
-                            @selected(old('decision', $record->decision) == 'rejected')>
-                            Відхилити
-                        </option>
-                    </select>
-
-                    @error('decision')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <x-form.input name="reason"
-                    label="Причина рішення"
-                    :value="$record->reason ?? ''" />
+                @include('moderation.form')
 
                 <button type="submit" class="btn btn-primary">
                     Оновити
                 </button>
 
-                <a href="{{ route('tours.moderation.index', $tour->id) }}"
-                    class="btn btn-secondary">
+                <a href="{{ route('tours.moderation.index', $tour->id) }}" class="btn btn-secondary">
                     Скасувати
                 </a>
             </form>

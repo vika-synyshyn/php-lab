@@ -48,7 +48,7 @@ class TourAccessTest extends TestCase
             $this->validTourData()
         );
 
-        $response->assertStatus(403);
+        $response->assertRedirect('/login');
     }
 
     // Клієнт не може створювати тури

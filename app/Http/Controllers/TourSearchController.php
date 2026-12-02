@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TourSearchRequest;
 use App\Models\Destination;
 use App\Models\Tour;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TourSearchController extends Controller
 {
-    public function search(Request $request): View|JsonResponse
+    public function search(TourSearchRequest $request): View|JsonResponse
     {
-        $filters = $request->validate([
-            'destination_id' => ['nullable', 'integer', 'min:1'],
-            'max_price' => ['nullable', 'numeric', 'min:0'],
-            'duration_days' => ['nullable', 'integer', 'min:1'],
-        ]);
+        $filters = $request->validated();
 
         $query = Tour::with(['category', 'destination'])
             ->where('status', 'published');

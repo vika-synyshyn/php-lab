@@ -9,12 +9,19 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ route('categories.store') }}" method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
+
+            <form action="{{ route('categories.store') }}" method="POST">
                 @csrf
 
-                <x-form.input name="name" label="Назва категорії" required />
 
-                <button type="submit" class="btn btn-success">
+                @include('categories.form')
+
+                <button type="submit" class="btn btn-primary">
                     Зберегти
                 </button>
 

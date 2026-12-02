@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TourModerationRequest;
 use App\Models\Tour;
+use App\Models\TourModerationRecord;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TourModerationController extends Controller
 {
     public function index(Request $request, string $id): View
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        $this->authorize('viewAny', TourModerationRecord::class);
 
         $tour = Tour::findOrFail($id);
 
@@ -29,21 +30,18 @@ class TourModerationController extends Controller
 
     public function create(Request $request, string $id): View
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        $this->authorize('create', TourModerationRecord::class);
 
         $tour = Tour::findOrFail($id);
 
         return view('moderation.create', compact('tour'));
     }
 
-    public function store(Request $request, string $id): RedirectResponse
+    public function store(TourModerationRequest $request, string $id): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        $this->authorize('create', TourModerationRecord::class);
 
-        $validated = $request->validate([
-            'decision' => ['required', Rule::in(['approved', 'rejected'])],
-            'reason' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $tour = Tour::findOrFail($id);
 
@@ -61,27 +59,24 @@ class TourModerationController extends Controller
 
     public function edit(Request $request, string $id, string $recordId): View
     {
-        abort_unless($request->user()?->role === 'admin', 403);
-
         $tour = Tour::findOrFail($id);
 
         $record = $tour->moderationRecords()->findOrFail($recordId);
+
+        $this->authorize('update', $record);
 
         return view('moderation.edit', compact('tour', 'record'));
     }
 
-    public function update(Request $request, string $id, string $recordId): RedirectResponse
+    public function update(TourModerationRequest $request, string $id, string $recordId): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'admin', 403);
-
         $tour = Tour::findOrFail($id);
 
         $record = $tour->moderationRecords()->findOrFail($recordId);
 
-        $validated = $request->validate([
-            'decision' => ['required', Rule::in(['approved', 'rejected'])],
-            'reason' => ['nullable', 'string'],
-        ]);
+        $this->authorize('update', $record);
+
+        $validated = $request->validated();
 
         DB::transaction(function () use ($tour, $record, $validated) {
             $record->update($validated);
@@ -95,11 +90,11 @@ class TourModerationController extends Controller
 
     public function destroy(Request $request, string $id, string $recordId): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'admin', 403);
-
         $tour = Tour::findOrFail($id);
 
         $record = $tour->moderationRecords()->findOrFail($recordId);
+
+        $this->authorize('delete', $record);
 
         DB::transaction(function () use ($tour, $record) {
             $record->delete();

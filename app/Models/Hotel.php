@@ -28,4 +28,14 @@ class Hotel extends Model
         return $this->belongsToMany(Tour::class, 'tour_hotels')
             ->withTimestamps();
     }
+
+    protected function casts(): array
+    {
+        return [
+            'destination_id' => 'integer',
+            'name' => 'string',
+            'stars' => 'integer',
+            'address' => 'string',
+        ];
+    }
 }

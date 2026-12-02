@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +25,20 @@ class Tour extends Model
         'status',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'manager_id' => 'integer',
+            'category_id' => 'integer',
+            'destination_id' => 'integer',
+            'title' => 'string',
+            'description' => 'string',
+            'duration_days' => 'integer',
+            'base_price' => 'decimal:2',
+            'status' => 'string',
+        ];
+    }
+
     public function manager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manager_id');
@@ -30,7 +46,10 @@ class Tour extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(TourCategory::class, 'category_id');
+        return $this->belongsTo(
+            TourCategory::class,
+            'category_id'
+        );
     }
 
     public function destination(): BelongsTo
@@ -50,8 +69,10 @@ class Tour extends Model
 
     public function hotels(): BelongsToMany
     {
-        return $this->belongsToMany(Hotel::class, 'tour_hotels')
-            ->withTimestamps();
+        return $this->belongsToMany(
+            Hotel::class,
+            'tour_hotels'
+        )->withTimestamps();
     }
 
     public function moderationRecords(): HasMany

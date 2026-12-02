@@ -31,14 +31,19 @@
 
                 @if (auth()->user()?->role === 'customer')
                     <a class="nav-link" href="{{ route('bookings.index') }}">Бронювання</a>
+                    <a class="nav-link" href="{{ route('travelers.index') }}">Учасники подорожей</a>
                 @endif
 
                 @if (auth()->user()?->role === 'admin')
                     <a class="nav-link" href="{{ route('users.index') }}">Користувачі</a>
+                    <a class="nav-link" href="{{ route('categories.index') }}">Категорії</a>
+                    <a class="nav-link" href="{{ route('destinations.index') }}">Напрямки</a>
+                    <a class="nav-link" href="{{ route('hotels.index') }}">Готелі</a>
                 @endif
 
                 @guest
                     <a class="nav-link" href="{{ route('login') }}">Увійти</a>
+                    <a class="nav-link" href="{{ route('register') }}">Реєстрація</a>
                 @endguest
 
                 @auth
@@ -76,5 +81,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/form-validation.js') }}" defer></script>
 </body>
 </html>

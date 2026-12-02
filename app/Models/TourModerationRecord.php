@@ -26,4 +26,16 @@ class TourModerationRecord extends Model
     {
         return $this->belongsTo(User::class, 'moderator_id');
     }
+
+    protected function casts(): array
+    {
+        return [
+            'tour_id' => 'integer',
+            'moderator_id' => 'integer',
+            'decision' => 'string',
+            'reason' => 'string',
+        ];
+    }
+
+    public const DECISIONS = ['approved', 'rejected'];
 }

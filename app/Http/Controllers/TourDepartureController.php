@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TourDepartureRequest;
 use App\Models\Tour;
 use App\Models\TourDeparture;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TourDepartureController extends Controller
 {
     public function index(): View
     {
+        $this->authorize('viewAny', TourDeparture::class);
+
         $departures = TourDeparture::with('tour')
+            ->whereHas('tour', function ($query) {
+                $query->where('manager_id', auth()->id());
+            })
             ->withCount('bookings')
             ->paginate(10);
 
@@ -23,21 +28,26 @@ class TourDepartureController extends Controller
 
     public function create(): View
     {
-        $tours = Tour::all();
+        $this->authorize('create', TourDeparture::class);
+
+        $tours = Tour::where(
+            'manager_id',
+            auth()->id()
+        )->get();
 
         return view('departures.create', compact('tours'));
     }
 
-    public function store(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'tour_id' => ['required', 'integer', 'exists:tours,id'],
-            'departure_date' => ['required', 'date'],
-            'capacity' => ['required', 'integer', 'min:1'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'available_places' => ['required', 'integer', 'min:0', 'lte:capacity'],
-            'status' => ['required', 'string', 'max:255'],
-        ]);
+    public function store(
+        TourDepartureRequest $request
+    ): RedirectResponse {
+        $this->authorize('create', TourDeparture::class);
+
+        $validated = $request->validated();
+
+        $tour = Tour::findOrFail($validated['tour_id']);
+
+        $this->authorize('update', $tour);
 
         TourDeparture::create($validated);
 
@@ -47,21 +57,30 @@ class TourDepartureController extends Controller
 
     public function edit(TourDeparture $departure): View
     {
-        $tours = Tour::all();
+        $this->authorize('update', $departure);
 
-        return view('departures.edit', compact('departure', 'tours'));
+        $tours = Tour::where(
+            'manager_id',
+            auth()->id()
+        )->get();
+
+        return view('departures.edit', compact(
+            'departure',
+            'tours'
+        ));
     }
 
-    public function update(Request $request, TourDeparture $departure): RedirectResponse
-    {
-        $validated = $request->validate([
-            'tour_id' => ['required', 'integer', 'exists:tours,id'],
-            'departure_date' => ['required', 'date'],
-            'capacity' => ['required', 'integer', 'min:1'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'available_places' => ['required', 'integer', 'min:0', 'lte:capacity'],
-            'status' => ['required', 'string', 'max:255'],
-        ]);
+    public function update(
+        TourDepartureRequest $request,
+        TourDeparture $departure
+    ): RedirectResponse {
+        $this->authorize('update', $departure);
+
+        $validated = $request->validated();
+
+        $tour = Tour::findOrFail($validated['tour_id']);
+
+        $this->authorize('update', $tour);
 
         $departure->update($validated);
 
@@ -69,11 +88,17 @@ class TourDepartureController extends Controller
             ->with('success', 'Виїзд успішно оновлено!');
     }
 
-    public function destroy(TourDeparture $departure): RedirectResponse
-    {
+    public function destroy(
+        TourDeparture $departure
+    ): RedirectResponse {
+        $this->authorize('delete', $departure);
+
         if ($departure->bookings()->exists()) {
             return redirect()->route('departures.index')
-                ->with('error', 'Виїзд містить пов’язані бронювання.');
+                ->with(
+                    'error',
+                    'Виїзд містить пов’язані бронювання.'
+                );
         }
 
         $departure->delete();

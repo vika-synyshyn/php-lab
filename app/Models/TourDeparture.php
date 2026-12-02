@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +13,12 @@ class TourDeparture extends Model
 {
     use HasFactory;
 
+    public const STATUSES = [
+        'scheduled',
+        'completed',
+        'cancelled',
+    ];
+
     protected $fillable = [
         'tour_id',
         'departure_date',
@@ -19,6 +27,18 @@ class TourDeparture extends Model
         'available_places',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tour_id' => 'integer',
+            'departure_date' => 'date:Y-m-d',
+            'capacity' => 'integer',
+            'available_places' => 'integer',
+            'price' => 'decimal:2',
+            'status' => 'string',
+        ];
+    }
 
     public function tour(): BelongsTo
     {

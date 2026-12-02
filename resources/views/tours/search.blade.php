@@ -7,7 +7,7 @@
 
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <form action="{{ route('tours.search') }}" method="GET" novalidate>
+            <form action="{{ route('tours.search') }}" method="GET">
 
                 <div class="mb-3">
                     <label class="form-label">Туристичний напрямок</label>
@@ -34,12 +34,12 @@
                 <x-form.input name="max_price"
                     label="Максимальна ціна"
                     type="number" min="0" step="0.01"
-                    :value="$filters['max_price'] ?? ''" />
+                    :value="$filters['max_price'] ?? ''" max="99999999.99" />
 
                 <x-form.input name="duration_days"
                     label="Тривалість подорожі (днів)"
                     type="number" min="1"
-                    :value="$filters['duration_days'] ?? ''" />
+                    :value="$filters['duration_days'] ?? ''" max="4294967295" step="1" />
 
                 <button type="submit" class="btn btn-primary">
                     Знайти

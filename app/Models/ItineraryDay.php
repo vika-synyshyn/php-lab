@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +18,16 @@ class ItineraryDay extends Model
         'title',
         'activities',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tour_id' => 'integer',
+            'day_number' => 'integer',
+            'title' => 'string',
+            'activities' => 'string',
+        ];
+    }
 
     public function tour(): BelongsTo
     {

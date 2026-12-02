@@ -9,39 +9,19 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ route('hotels.store') }}" method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
+
+            <form action="{{ route('hotels.store') }}" method="POST">
                 @csrf
 
-                <x-form.input name="name" label="Назва готелю" required />
 
-                <x-form.input name="stars" label="Кількість зірок"
-                    type="number" min="1" max="5" required />
+                @include('hotels.form')
 
-                <x-form.input name="address" label="Адреса" required />
-
-                <div class="mb-3">
-                    <label class="form-label">Туристичний напрямок</label>
-
-                    <select name="destination_id"
-                        class="form-select @error('destination_id') is-invalid @enderror">
-
-                        <option value="">Оберіть напрямок</option>
-
-                        @foreach ($destinations as $destination)
-                            <option value="{{ $destination->id }}"
-                                @selected(old('destination_id') == $destination->id)>
-                                {{ $destination->country }},
-                                {{ $destination->city }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    @error('destination_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <button type="submit" class="btn btn-success">
+                <button type="submit" class="btn btn-primary">
                     Зберегти
                 </button>
 

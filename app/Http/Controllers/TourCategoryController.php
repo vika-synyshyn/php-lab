@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TourCategoryRequest;
 use App\Models\TourCategory;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TourCategoryController extends Controller
 {
     public function index(): View
     {
+        $this->authorize('viewAny', TourCategory::class);
+
         $categories = TourCategory::withCount('tours')
             ->paginate(10);
 
@@ -22,14 +23,16 @@ class TourCategoryController extends Controller
 
     public function create(): View
     {
+        $this->authorize('create', TourCategory::class);
+
         return view('categories.create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(TourCategoryRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:tour_categories,name'],
-        ]);
+        $this->authorize('create', TourCategory::class);
+
+        $validated = $request->validated();
 
         TourCategory::create($validated);
 
@@ -39,19 +42,16 @@ class TourCategoryController extends Controller
 
     public function edit(TourCategory $category): View
     {
+        $this->authorize('update', $category);
+
         return view('categories.edit', compact('category'));
     }
 
-    public function update(Request $request, TourCategory $category): RedirectResponse
+    public function update(TourCategoryRequest $request, TourCategory $category): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('tour_categories', 'name')->ignore($category->id),
-            ],
-        ]);
+        $this->authorize('update', $category);
+
+        $validated = $request->validated();
 
         $category->update($validated);
 
@@ -61,6 +61,8 @@ class TourCategoryController extends Controller
 
     public function destroy(TourCategory $category): RedirectResponse
     {
+        $this->authorize('delete', $category);
+
         if ($category->tours()->exists()) {
             return redirect()->route('categories.index')
                 ->with('error', 'Категорія містить туристичні пропозиції.');

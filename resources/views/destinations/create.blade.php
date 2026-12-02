@@ -5,20 +5,23 @@
 @section('content')
     <div class="card shadow-sm">
         <div class="card-header">
-            <h2>Створення туристичного напрямку</h2>
+            <h2>Створення напрямку</h2>
         </div>
 
         <div class="card-body">
-            <form action="{{ route('destinations.store') }}" method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
+
+            <form action="{{ route('destinations.store') }}" method="POST">
                 @csrf
 
-                <x-form.input name="country" label="Країна" required />
 
-                <x-form.input name="region" label="Регіон" required />
+                @include('destinations.form')
 
-                <x-form.input name="city" label="Місто" required />
-
-                <button type="submit" class="btn btn-success">
+                <button type="submit" class="btn btn-primary">
                     Зберегти
                 </button>
 
