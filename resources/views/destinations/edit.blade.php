@@ -5,24 +5,21 @@
 @section('content')
     <div class="card shadow-sm">
         <div class="card-header">
-            <h2>Редагування туристичного напрямку</h2>
+            <h2>Редагування напрямку</h2>
         </div>
 
         <div class="card-body">
-            <form action="{{ route('destinations.update', $destination->id) }}"
-                method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
 
+            <form action="{{ route('destinations.update', $destination->id) }}" method="POST">
                 @csrf
                 @method('PUT')
 
-                <x-form.input name="country" label="Країна"
-                    :value="$destination->country" required />
-
-                <x-form.input name="region" label="Регіон"
-                    :value="$destination->region" required />
-
-                <x-form.input name="city" label="Місто"
-                    :value="$destination->city" required />
+                @include('destinations.form')
 
                 <button type="submit" class="btn btn-primary">
                     Оновити

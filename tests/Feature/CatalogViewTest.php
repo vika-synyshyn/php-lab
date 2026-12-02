@@ -41,7 +41,6 @@ class CatalogViewTest extends TestCase
         $response->assertRedirect(route('tours.create'))
             ->assertSessionHasErrors([
                 'title',
-                'manager_id',
                 'category_id',
                 'destination_id',
                 'duration_days',

@@ -15,70 +15,13 @@
                 </div>
             @endif
 
-            <form action="{{ route('bookings.store') }}" method="POST" novalidate>
+            <form action="{{ route('bookings.store') }}" method="POST">
                 @csrf
 
-                <x-form.input name="booking_code"
-                    label="Код бронювання" required />
 
-                <x-form.input name="group_size"
-                    label="Кількість туристів"
-                    type="number" min="1" required />
+                @include('bookings.form')
 
-                @if (auth()->user()?->role === 'manager')
-                    <div class="mb-3">
-                        <label class="form-label">Клієнт</label>
-
-                        <select name="user_id"
-                            class="form-select @error('user_id') is-invalid @enderror">
-
-                            <option value="">Оберіть клієнта</option>
-
-                            @foreach ($users as $user)
-                                <option value="{{ $user->id }}"
-                                    @selected(old('user_id') == $user->id)>
-                                    {{ $user->full_name }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        @error('user_id')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                @else
-                    <p>
-                        <strong>Клієнт:</strong>
-                        {{ auth()->user()->full_name }}
-                    </p>
-                @endif
-
-                <div class="mb-3">
-                    <label class="form-label">Туристичний виїзд</label>
-
-                    <select name="tour_departure_id"
-                        class="form-select @error('tour_departure_id') is-invalid @enderror">
-
-                        <option value="">Оберіть виїзд</option>
-
-                        @foreach ($departures as $departure)
-                            <option value="{{ $departure->id }}"
-                                @selected(old('tour_departure_id') == $departure->id)>
-                                Виїзд #{{ $departure->id }} — {{ $departure->price }} грн
-                            </option>
-                        @endforeach
-                    </select>
-
-                    @error('tour_departure_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <p class="text-muted">
-                    Загальна сума розраховується автоматично.
-                </p>
-
-                <button type="submit" class="btn btn-success">
+                <button type="submit" class="btn btn-primary">
                     Зберегти
                 </button>
 

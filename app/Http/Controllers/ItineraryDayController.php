@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ItineraryDayRequest;
 use App\Models\ItineraryDay;
 use App\Models\Tour;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ItineraryDayController extends Controller
 {
     public function index(): View
     {
+        $this->authorize('viewAny', ItineraryDay::class);
+
         $days = ItineraryDay::with('tour')
+            ->whereHas('tour', function ($query) {
+                $query->where('manager_id', auth()->id());
+            })
             ->orderBy('tour_id')
             ->orderBy('day_number')
             ->paginate(10);
@@ -25,25 +29,23 @@ class ItineraryDayController extends Controller
 
     public function create(): View
     {
-        $tours = Tour::all();
+        $this->authorize('create', ItineraryDay::class);
+
+        $tours = Tour::where('manager_id', auth()->id())->get();
 
         return view('itinerary.create', compact('tours'));
     }
 
-    public function store(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'tour_id' => ['required', 'integer', 'exists:tours,id'],
-            'day_number' => [
-                'required',
-                'integer',
-                'min:1',
-                Rule::unique('itinerary_days', 'day_number')
-                    ->where('tour_id', $request->input('tour_id')),
-            ],
-            'title' => ['required', 'string', 'max:255'],
-            'activities' => ['required', 'string'],
-        ]);
+    public function store(
+        ItineraryDayRequest $request
+    ): RedirectResponse {
+        $this->authorize('create', ItineraryDay::class);
+
+        $validated = $request->validated();
+
+        $tour = Tour::findOrFail($validated['tour_id']);
+
+        $this->authorize('update', $tour);
 
         ItineraryDay::create($validated);
 
@@ -53,26 +55,24 @@ class ItineraryDayController extends Controller
 
     public function edit(ItineraryDay $day): View
     {
-        $tours = Tour::all();
+        $this->authorize('update', $day);
+
+        $tours = Tour::where('manager_id', auth()->id())->get();
 
         return view('itinerary.edit', compact('day', 'tours'));
     }
 
-    public function update(Request $request, ItineraryDay $day): RedirectResponse
-    {
-        $validated = $request->validate([
-            'tour_id' => ['required', 'integer', 'exists:tours,id'],
-            'day_number' => [
-                'required',
-                'integer',
-                'min:1',
-                Rule::unique('itinerary_days', 'day_number')
-                    ->where('tour_id', $request->input('tour_id'))
-                    ->ignore($day->id),
-            ],
-            'title' => ['required', 'string', 'max:255'],
-            'activities' => ['required', 'string'],
-        ]);
+    public function update(
+        ItineraryDayRequest $request,
+        ItineraryDay $day
+    ): RedirectResponse {
+        $this->authorize('update', $day);
+
+        $validated = $request->validated();
+
+        $tour = Tour::findOrFail($validated['tour_id']);
+
+        $this->authorize('update', $tour);
 
         $day->update($validated);
 
@@ -80,8 +80,11 @@ class ItineraryDayController extends Controller
             ->with('success', 'День подорожі успішно оновлено!');
     }
 
-    public function destroy(ItineraryDay $day): RedirectResponse
-    {
+    public function destroy(
+        ItineraryDay $day
+    ): RedirectResponse {
+        $this->authorize('delete', $day);
+
         $day->delete();
 
         return redirect()->route('itinerary.index')

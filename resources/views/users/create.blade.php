@@ -9,54 +9,19 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ route('users.store') }}" method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
+
+            <form action="{{ route('users.store') }}" method="POST">
                 @csrf
 
-                <x-form.input name="full_name"
-                    label="Повне ім'я" required />
 
-                <x-form.input name="email"
-                    label="Електронна адреса" type="email" required />
+                @include('users.form')
 
-                <div class="mb-3">
-                    <label class="form-label">Пароль</label>
-
-                    <input type="password" name="password"
-                        class="form-control @error('password') is-invalid @enderror"
-                        required>
-
-                    @error('password')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Роль</label>
-
-                    <select name="role"
-                        class="form-select @error('role') is-invalid @enderror">
-
-                        <option value="">Оберіть роль</option>
-
-                        <option value="customer" @selected(old('role') == 'customer')>
-                            Клієнт
-                        </option>
-
-                        <option value="manager" @selected(old('role') == 'manager')>
-                            Менеджер
-                        </option>
-
-                        <option value="admin" @selected(old('role') == 'admin')>
-                            Адміністратор
-                        </option>
-                    </select>
-
-                    @error('role')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <button type="submit" class="btn btn-success">
+                <button type="submit" class="btn btn-primary">
                     Зберегти
                 </button>
 

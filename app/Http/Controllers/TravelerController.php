@@ -4,36 +4,46 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TravelerRequest;
 use App\Models\Booking;
 use App\Models\Traveler;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TravelerController extends Controller
 {
     public function index(): View
     {
-        $travelers = Traveler::with('booking')->paginate(10);
+        $this->authorize('viewAny', Traveler::class);
+
+        $query = Traveler::with('booking');
+
+        if (auth()->user()->role === 'customer') {
+            $query->whereHas('booking', fn ($query) => $query->where('user_id', auth()->id()));
+        }
+
+        $travelers = $query->paginate(10);
 
         return view('travelers.index', compact('travelers'));
     }
 
     public function create(): View
     {
-        $bookings = Booking::all();
+        $this->authorize('create', Traveler::class);
+
+        $bookings = Booking::query()
+            ->when(auth()->user()->role === 'customer',
+                fn ($query) => $query->where('user_id', auth()->id()))
+            ->get();
 
         return view('travelers.create', compact('bookings'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(TravelerRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'booking_id' => ['required', 'integer', 'exists:bookings,id'],
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'birth_date' => ['required', 'date', 'before_or_equal:today'],
-        ]);
+        $this->authorize('create', Traveler::class);
+
+        $validated = $request->validated();
 
         Traveler::create($validated);
 
@@ -43,19 +53,21 @@ class TravelerController extends Controller
 
     public function edit(Traveler $traveler): View
     {
-        $bookings = Booking::all();
+        $this->authorize('update', $traveler);
+
+        $bookings = Booking::query()
+            ->when(auth()->user()->role === 'customer',
+                fn ($query) => $query->where('user_id', auth()->id()))
+            ->get();
 
         return view('travelers.edit', compact('traveler', 'bookings'));
     }
 
-    public function update(Request $request, Traveler $traveler): RedirectResponse
+    public function update(TravelerRequest $request, Traveler $traveler): RedirectResponse
     {
-        $validated = $request->validate([
-            'booking_id' => ['required', 'integer', 'exists:bookings,id'],
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'birth_date' => ['required', 'date', 'before_or_equal:today'],
-        ]);
+        $this->authorize('update', $traveler);
+
+        $validated = $request->validated();
 
         $traveler->update($validated);
 
@@ -65,6 +77,8 @@ class TravelerController extends Controller
 
     public function destroy(Traveler $traveler): RedirectResponse
     {
+        $this->authorize('delete', $traveler);
+
         $traveler->delete();
 
         return redirect()->route('travelers.index')

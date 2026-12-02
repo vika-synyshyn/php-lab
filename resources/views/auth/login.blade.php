@@ -11,33 +11,44 @@
                 </div>
 
                 <div class="card-body">
-                    <form action="{{ route('login.store') }}"
-                        method="POST" novalidate>
-
+                    <form action="{{ route('login.store') }}" method="POST">
                         @csrf
 
-                        <x-form.input name="email"
+                        <x-form.input
+                            name="email"
                             label="Електронна адреса"
-                            type="email" required />
+                            type="email"
+                            maxlength="255"
+                            autocomplete="email"
+                            required
+                        />
 
-                        <div class="mb-3">
-                            <label class="form-label">Пароль</label>
+                        <x-form.input
+                            name="password"
+                            label="Пароль"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                        />
 
-                            <input type="password" name="password"
-                                class="form-control @error('password') is-invalid @enderror"
-                                required>
-
-                            @error('password')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="form-check mb-3">
+                            <input
+                                type="checkbox"
+                                class="form-check-input"
+                                name="remember"
+                                id="remember"
+                            >
+                            <label for="remember" class="form-check-label">
+                                Запам’ятати мене
+                            </label>
                         </div>
 
                         <button type="submit" class="btn btn-primary">
                             Увійти
                         </button>
 
-                        <a href="{{ route('home') }}" class="btn btn-secondary">
-                            Скасувати
+                        <a href="{{ route('register') }}" class="btn btn-secondary">
+                            Реєстрація
                         </a>
                     </form>
                 </div>

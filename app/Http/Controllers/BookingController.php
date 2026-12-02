@@ -4,22 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BookingRequest;
 use App\Models\Booking;
 use App\Models\TourDeparture;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class BookingController extends Controller
 {
     public function index(Request $request): View
     {
-        abort_unless(
-            in_array($request->user()?->role, ['customer', 'manager']),
-            403
-        );
+        $this->authorize('viewAny', Booking::class);
 
         $query = Booking::with(['customer', 'departure']);
 
@@ -34,10 +32,7 @@ class BookingController extends Controller
 
     public function show(Request $request, string $id): View
     {
-        abort_unless(
-            in_array($request->user()?->role, ['customer', 'manager']),
-            403
-        );
+        $this->authorize('viewAny', Booking::class);
 
         $booking = Booking::with([
             'customer',
@@ -46,22 +41,14 @@ class BookingController extends Controller
             'payments',
         ])->findOrFail($id);
 
-        if ($request->user()->role === 'customer') {
-            abort_unless(
-                $booking->user_id == $request->user()->id,
-                403
-            );
-        }
+        $this->authorize('view', $booking);
 
         return view('bookings.show', compact('booking'));
     }
 
     public function create(Request $request): View
     {
-        abort_unless(
-            in_array($request->user()?->role, ['customer', 'manager']),
-            403
-        );
+        $this->authorize('create', Booking::class);
 
         $users = User::where('role', 'customer')->get();
 
@@ -72,12 +59,9 @@ class BookingController extends Controller
         return view('bookings.create', compact('users', 'departures'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(BookingRequest $request): RedirectResponse
     {
-        abort_unless(
-            in_array($request->user()?->role, ['customer', 'manager']),
-            403
-        );
+        $this->authorize('create', Booking::class);
 
         if ($request->user()->role === 'customer') {
             $request->merge([
@@ -85,23 +69,13 @@ class BookingController extends Controller
             ]);
         }
 
-        $validated = $request->validate([
-            'user_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id')->where('role', 'customer'),
-            ],
-            'tour_departure_id' => ['required', 'integer', 'exists:tour_departures,id'],
-            'booking_code' => ['required', 'string', 'unique:bookings,booking_code'],
-            'group_size' => ['required', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validated();
 
         $departure = TourDeparture::whereHas('tour', function ($query) {
             $query->where('status', 'published');
         })->findOrFail($validated['tour_departure_id']);
 
-        $validated['total_amount'] =
-            $departure->price * $validated['group_size'];
+        $validated['total_amount'] = $this->totalAmount($departure, (int) $validated['group_size']);
 
         $validated['status'] = 'pending';
 
@@ -113,9 +87,10 @@ class BookingController extends Controller
 
     public function edit(Request $request, string $id): View
     {
-        abort_unless($request->user()?->role === 'manager', 403);
-
         $booking = Booking::findOrFail($id);
+
+        $this->authorize('update', $booking);
+
         $users = User::where('role', 'customer')->get();
 
         $departures = TourDeparture::whereHas('tour', function ($query) {
@@ -129,33 +104,19 @@ class BookingController extends Controller
         ));
     }
 
-    public function update(Request $request, string $id): RedirectResponse
+    public function update(BookingRequest $request, string $id): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'manager', 403);
-
         $booking = Booking::findOrFail($id);
 
-        $validated = $request->validate([
-            'user_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id')->where('role', 'customer'),
-            ],
-            'tour_departure_id' => ['required', 'integer', 'exists:tour_departures,id'],
-            'booking_code' => [
-                'required',
-                'string',
-                Rule::unique('bookings', 'booking_code')->ignore($booking->id),
-            ],
-            'group_size' => ['required', 'integer', 'min:1'],
-        ]);
+        $this->authorize('update', $booking);
+
+        $validated = $request->validated();
 
         $departure = TourDeparture::whereHas('tour', function ($query) {
             $query->where('status', 'published');
         })->findOrFail($validated['tour_departure_id']);
 
-        $validated['total_amount'] =
-            $departure->price * $validated['group_size'];
+        $validated['total_amount'] = $this->totalAmount($departure, (int) $validated['group_size']);
 
         $booking->update($validated);
 
@@ -165,9 +126,9 @@ class BookingController extends Controller
 
     public function destroy(Request $request, string $id): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'manager', 403);
-
         $booking = Booking::findOrFail($id);
+
+        $this->authorize('delete', $booking);
 
         if ($booking->payments()->exists() || $booking->travelers()->exists()) {
             return redirect()->route('bookings.index')
@@ -178,5 +139,28 @@ class BookingController extends Controller
 
         return redirect()->route('bookings.index')
             ->with('success', 'Бронювання успішно видалено!');
+    }
+
+    private function totalAmount(
+        TourDeparture $departure,
+        int $groupSize
+    ): string {
+        $priceInCents = (int) str_replace(
+            '.', '', (string) $departure->price
+        );
+
+        if ($priceInCents > intdiv(9999999999, $groupSize)) {
+            throw ValidationException::withMessages([
+                'group_size' => 'Перевищено максимальну суму бронювання.',
+            ]);
+        }
+
+        $total = $priceInCents * $groupSize;
+
+        return sprintf(
+            '%d.%02d',
+            intdiv($total, 100),
+            $total % 100
+        );
     }
 }

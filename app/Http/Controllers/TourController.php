@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TourRequest;
 use App\Models\Destination;
 use App\Models\Hotel;
 use App\Models\Tour;
 use App\Models\TourCategory;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TourController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Tour::class);
+
         $query = Tour::with(['manager', 'category', 'destination', 'hotels']);
 
         if (! in_array($request->user()?->role, ['manager', 'admin'])) {
@@ -35,7 +38,11 @@ class TourController extends Controller
             'category',
             'destination',
             'hotels',
-            'itineraryDays',
+            'itineraryDays' => fn ($query) => $query->orderBy('day_number'),
+            'departures' => fn ($query) => $query
+                ->where('status', 'scheduled')
+                ->where('available_places', '>', 0)
+                ->orderBy('departure_date'),
         ]);
 
         if (! in_array($request->user()?->role, ['manager', 'admin'])) {
@@ -44,45 +51,42 @@ class TourController extends Controller
 
         $tour = $query->findOrFail($id);
 
+        $this->authorize('view', $tour);
+
         return view('tours.show', compact('tour'));
     }
 
     public function create(): View
     {
-        $managers = User::where('role', 'manager')->get();
+        $this->authorize('create', Tour::class);
+
         $categories = TourCategory::orderBy('name')->get();
         $destinations = Destination::orderBy('country')->get();
         $hotels = Hotel::orderBy('name')->get();
 
         return view('tours.create', compact(
-            'managers',
             'categories',
             'destinations',
             'hotels'
         ));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(TourRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'min:3', 'max:255'],
-            'manager_id' => ['required', 'integer', 'exists:users,id'],
-            'category_id' => ['required', 'integer', 'exists:tour_categories,id'],
-            'destination_id' => ['required', 'integer', 'exists:destinations,id'],
-            'duration_days' => ['required', 'integer', 'min:1'],
-            'base_price' => ['required', 'numeric', 'min:0'],
-            'description' => ['nullable', 'string'],
-            'hotel_ids' => ['sometimes', 'array'],
-            'hotel_ids.*' => ['integer', 'distinct', 'exists:hotels,id'],
-        ]);
+        $this->authorize('create', Tour::class);
+
+        $validated = $request->validated();
 
         $hotelIds = $validated['hotel_ids'] ?? [];
         unset($validated['hotel_ids']);
 
+        $validated['manager_id'] = $request->user()->id;
         $validated['status'] = 'draft';
 
-        $newTour = Tour::create($validated);
-        $newTour->hotels()->sync($hotelIds);
+        DB::transaction(function () use ($validated, $hotelIds) {
+            $tour = Tour::create($validated);
+            $tour->hotels()->sync($hotelIds);
+        });
 
         return redirect()->route('tours.index')
             ->with('success', 'Туристичну пропозицію успішно створено!');
@@ -92,41 +96,35 @@ class TourController extends Controller
     {
         $tour = Tour::with('hotels')->findOrFail($id);
 
-        $managers = User::where('role', 'manager')->get();
+        $this->authorize('update', $tour);
+
         $categories = TourCategory::orderBy('name')->get();
         $destinations = Destination::orderBy('country')->get();
         $hotels = Hotel::orderBy('name')->get();
 
         return view('tours.edit', compact(
             'tour',
-            'managers',
             'categories',
             'destinations',
             'hotels'
         ));
     }
 
-    public function update(Request $request, string $id): RedirectResponse
+    public function update(TourRequest $request, string $id): RedirectResponse
     {
         $tour = Tour::findOrFail($id);
 
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'min:3', 'max:255'],
-            'manager_id' => ['required', 'integer', 'exists:users,id'],
-            'category_id' => ['required', 'integer', 'exists:tour_categories,id'],
-            'destination_id' => ['required', 'integer', 'exists:destinations,id'],
-            'duration_days' => ['required', 'integer', 'min:1'],
-            'base_price' => ['required', 'numeric', 'min:0'],
-            'description' => ['nullable', 'string'],
-            'hotel_ids' => ['sometimes', 'array'],
-            'hotel_ids.*' => ['integer', 'distinct', 'exists:hotels,id'],
-        ]);
+        $this->authorize('update', $tour);
+
+        $validated = $request->validated();
 
         $hotelIds = $validated['hotel_ids'] ?? [];
         unset($validated['hotel_ids']);
 
-        $tour->update($validated);
-        $tour->hotels()->sync($hotelIds);
+        DB::transaction(function () use ($tour, $validated, $hotelIds) {
+            $tour->update($validated);
+            $tour->hotels()->sync($hotelIds);
+        });
 
         return redirect()->route('tours.index')
             ->with('success', 'Туристичну пропозицію успішно оновлено!');
@@ -135,6 +133,13 @@ class TourController extends Controller
     public function destroy(string $id): RedirectResponse
     {
         $tour = Tour::findOrFail($id);
+        $this->authorize('delete', $tour);
+
+        if ($tour->departures()->whereHas('bookings')->exists()) {
+            return redirect()->route('tours.index')
+                ->with('error', 'Неможливо видалити тур, оскільки він містить пов’язані бронювання.');
+        }
+
         $tour->delete();
 
         return redirect()->route('tours.index')

@@ -6,11 +6,11 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>Каталог туристичних пропозицій</h1>
 
-        @if (auth()->user()?->role === 'manager')
+        @can('create', \App\Models\Tour::class)
             <a href="{{ route('tours.create') }}" class="btn btn-primary">
                 Додати новий тур
             </a>
-        @endif
+        @endcan
     </div>
 
     <table class="table table-bordered table-striped">
@@ -56,12 +56,14 @@
                             Перегляд
                         </a>
 
-                        @if (auth()->user()?->role === 'manager')
+                        @can('update', $tour)
                             <a href="{{ route('tours.edit', $tour->id) }}"
                                 class="btn btn-sm btn-warning">
                                 Редагувати
                             </a>
+                        @endcan
 
+                        @can('delete', $tour)
                             <form action="{{ route('tours.destroy', $tour->id) }}"
                                 method="POST"
                                 class="d-inline"
@@ -74,7 +76,7 @@
                                     Видалити
                                 </button>
                             </form>
-                        @endif
+                        @endcan
 
                         @if (auth()->user()?->role === 'admin')
                             <a href="{{ route('tours.moderation.index', $tour->id) }}"

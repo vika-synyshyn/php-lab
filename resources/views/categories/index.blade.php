@@ -6,9 +6,11 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>Категорії туристичних пропозицій</h1>
 
-        <a href="{{ route('categories.create') }}" class="btn btn-primary">
-            Додати категорію
-        </a>
+        @can('create', \App\Models\TourCategory::class)
+            <a href="{{ route('categories.create') }}" class="btn btn-primary">
+                Додати категорію
+            </a>
+        @endcan
     </div>
 
     <table class="table table-bordered table-striped">
@@ -28,23 +30,27 @@
                     <td>{{ $category->name }}</td>
                     <td>{{ $category->tours_count }}</td>
                     <td>
-                        <a href="{{ route('categories.edit', $category->id) }}"
-                            class="btn btn-sm btn-warning">
-                            Редагувати
-                        </a>
+                        @can('update', $category)
+                            <a href="{{ route('categories.edit', $category->id) }}"
+                                class="btn btn-sm btn-warning">
+                                Редагувати
+                            </a>
+                        @endcan
 
-                        <form action="{{ route('categories.destroy', $category->id) }}"
-                            method="POST"
-                            class="d-inline"
-                            onsubmit="return confirm('Дійсно видалити категорію?');">
+                        @can('delete', $category)
+                            <form action="{{ route('categories.destroy', $category->id) }}"
+                                method="POST"
+                                class="d-inline"
+                                onsubmit="return confirm('Дійсно видалити категорію?');">
 
-                            @csrf
-                            @method('DELETE')
+                                @csrf
+                                @method('DELETE')
 
-                            <button type="submit" class="btn btn-sm btn-danger">
-                                Видалити
-                            </button>
-                        </form>
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    Видалити
+                                </button>
+                            </form>
+                        @endcan
                     </td>
                 </tr>
             @empty

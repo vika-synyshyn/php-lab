@@ -16,4 +16,11 @@ class TourCategory extends Model
     {
         return $this->hasMany(Tour::class, 'category_id');
     }
+
+    protected function casts(): array
+    {
+        return [
+            'name' => 'string',
+        ];
+    }
 }

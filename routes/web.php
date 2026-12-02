@@ -20,13 +20,21 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 
-Route::get('/login', [AuthController::class, 'create'])
-    ->middleware('guest')
-    ->name('login');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'create'])
+        ->name('login');
 
-Route::post('/login', [AuthController::class, 'store'])
-    ->middleware(['guest', 'throttle:5,1'])
-    ->name('login.store');
+    Route::post('/login', [AuthController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('login.store');
+
+    Route::get('/register', [AuthController::class, 'showRegisterForm'])
+        ->name('register');
+
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:5,1')
+        ->name('register.store');
+});
 
 Route::post('/logout', [AuthController::class, 'destroy'])
     ->middleware('auth')
@@ -43,61 +51,60 @@ Route::prefix('tours')->name('tours.')->group(function () {
     Route::get('/', [TourController::class, 'index'])
         ->name('index');
 
-    Route::get('/create', [TourController::class, 'create'])
-        ->middleware('tour.manager')
-        ->name('create');
+    Route::middleware(['auth', 'tour.manager'])->group(function () {
 
-    Route::post('/', [TourController::class, 'store'])
-        ->middleware('tour.manager')
-        ->name('store');
+        Route::get('/create', [TourController::class, 'create'])
+            ->name('create');
 
-    // Маршрути модерації
-    Route::get('/{id}/moderation', [TourModerationController::class, 'index'])
-        ->whereNumber('id')
-        ->name('moderation.index');
+        Route::post('/', [TourController::class, 'store'])
+            ->name('store');
 
-    Route::get('/{id}/moderation/create', [TourModerationController::class, 'create'])
-        ->whereNumber('id')
-        ->name('moderation.create');
+        Route::get('/{id}/edit', [TourController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('edit');
 
-    Route::post('/{id}/moderation', [TourModerationController::class, 'store'])
-        ->whereNumber('id')
-        ->name('moderation.store');
+        Route::put('/{id}', [TourController::class, 'update'])
+            ->whereNumber('id')
+            ->name('update');
 
-    Route::get('/{id}/moderation/{recordId}/edit', [TourModerationController::class, 'edit'])
-        ->whereNumber(['id', 'recordId'])
-        ->name('moderation.edit');
+        Route::delete('/{id}', [TourController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('destroy');
+    });
 
-    Route::put('/{id}/moderation/{recordId}', [TourModerationController::class, 'update'])
-        ->whereNumber(['id', 'recordId'])
-        ->name('moderation.update');
+    Route::middleware('auth')->group(function () {
 
-    Route::delete('/{id}/moderation/{recordId}', [TourModerationController::class, 'destroy'])
-        ->whereNumber(['id', 'recordId'])
-        ->name('moderation.destroy');
+        Route::get('/{id}/moderation', [TourModerationController::class, 'index'])
+            ->whereNumber('id')
+            ->name('moderation.index');
 
-    Route::get('/{id}/edit', [TourController::class, 'edit'])
-        ->middleware('tour.manager')
-        ->whereNumber('id')
-        ->name('edit');
+        Route::get('/{id}/moderation/create', [TourModerationController::class, 'create'])
+            ->whereNumber('id')
+            ->name('moderation.create');
 
-    Route::put('/{id}', [TourController::class, 'update'])
-        ->middleware('tour.manager')
-        ->whereNumber('id')
-        ->name('update');
+        Route::post('/{id}/moderation', [TourModerationController::class, 'store'])
+            ->whereNumber('id')
+            ->name('moderation.store');
 
-    Route::delete('/{id}', [TourController::class, 'destroy'])
-        ->middleware('tour.manager')
-        ->whereNumber('id')
-        ->name('destroy');
+        Route::get('/{id}/moderation/{recordId}/edit', [TourModerationController::class, 'edit'])
+            ->whereNumber(['id', 'recordId'])
+            ->name('moderation.edit');
+
+        Route::put('/{id}/moderation/{recordId}', [TourModerationController::class, 'update'])
+            ->whereNumber(['id', 'recordId'])
+            ->name('moderation.update');
+
+        Route::delete('/{id}/moderation/{recordId}', [TourModerationController::class, 'destroy'])
+            ->whereNumber(['id', 'recordId'])
+            ->name('moderation.destroy');
+    });
 
     Route::get('/{id}', [TourController::class, 'show'])
         ->whereNumber('id')
         ->name('show');
 });
 
-// Маршрути бронювань
-Route::prefix('bookings')->name('bookings.')->group(function () {
+Route::prefix('bookings')->name('bookings.')->middleware('auth')->group(function () {
 
     Route::get('/', [BookingController::class, 'index'])
         ->name('index');
@@ -125,39 +132,27 @@ Route::prefix('bookings')->name('bookings.')->group(function () {
         ->name('show');
 });
 
-// Маршрути, доступні менеджеру
-Route::middleware('tour.manager')->group(function () {
+Route::middleware(['auth', 'tour.manager'])->group(function () {
 
-    // Маршрути категорій
-    Route::resource('categories', TourCategoryController::class)
-        ->except(['show']);
-
-    // Маршрути туристичних напрямків
-    Route::resource('destinations', DestinationController::class)
-        ->except(['show']);
-
-    // Маршрути готелів
-    Route::resource('hotels', HotelController::class)
-        ->except(['show']);
-
-    // Маршрути туристичних виїздів
     Route::resource('departures', TourDepartureController::class)
         ->except(['show']);
 
-    // Маршрути програми туристичної подорожі
     Route::resource('itinerary', ItineraryDayController::class)
         ->parameters(['itinerary' => 'day'])
         ->except(['show']);
 
-    // Маршрути туристів
-    Route::resource('travelers', TravelerController::class)
-        ->except(['show']);
-
-    // Маршрути платежів
     Route::resource('payments', PaymentController::class)
         ->except(['show']);
 });
 
-// Маршрути користувачів
 Route::resource('users', UserController::class)
+    ->middleware('auth')
     ->except(['show']);
+
+// Довідники та учасники: доступ визначають відповідні Policies.
+Route::middleware('auth')->group(function () {
+    Route::resource('categories', TourCategoryController::class)->except(['show']);
+    Route::resource('destinations', DestinationController::class)->except(['show']);
+    Route::resource('hotels', HotelController::class)->except(['show']);
+    Route::resource('travelers', TravelerController::class)->except(['show']);
+});

@@ -21,4 +21,14 @@ class Traveler extends Model
     {
         return $this->belongsTo(Booking::class);
     }
+
+    protected function casts(): array
+    {
+        return [
+            'booking_id' => 'integer',
+            'first_name' => 'string',
+            'last_name' => 'string',
+            'birth_date' => 'date:Y-m-d',
+        ];
+    }
 }

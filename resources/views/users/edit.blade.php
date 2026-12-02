@@ -9,61 +9,17 @@
         </div>
 
         <div class="card-body">
-            <form action="{{ route('users.update', $user->id) }}"
-                method="POST" novalidate>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    Виправте помилки у формі.
+                </div>
+            @endif
 
+            <form action="{{ route('users.update', $user->id) }}" method="POST">
                 @csrf
                 @method('PUT')
 
-                <x-form.input name="full_name"
-                    label="Повне ім'я"
-                    :value="$user->full_name" required />
-
-                <x-form.input name="email"
-                    label="Електронна адреса" type="email"
-                    :value="$user->email" required />
-
-                <div class="mb-3">
-                    <label class="form-label">Новий пароль</label>
-
-                    <input type="password" name="password"
-                        class="form-control @error('password') is-invalid @enderror">
-
-                    <div class="form-text">
-                        Залиште порожнім, якщо не потрібно змінювати пароль.
-                    </div>
-
-                    @error('password')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Роль</label>
-
-                    <select name="role"
-                        class="form-select @error('role') is-invalid @enderror">
-
-                        <option value="customer"
-                            @selected(old('role', $user->role) == 'customer')>
-                            Клієнт
-                        </option>
-
-                        <option value="manager"
-                            @selected(old('role', $user->role) == 'manager')>
-                            Менеджер
-                        </option>
-
-                        <option value="admin"
-                            @selected(old('role', $user->role) == 'admin')>
-                            Адміністратор
-                        </option>
-                    </select>
-
-                    @error('role')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
+                @include('users.form')
 
                 <button type="submit" class="btn btn-primary">
                     Оновити

@@ -39,4 +39,18 @@ class Booking extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    protected function casts(): array
+    {
+        return [
+            'user_id' => 'integer',
+            'tour_departure_id' => 'integer',
+            'booking_code' => 'string',
+            'group_size' => 'integer',
+            'total_amount' => 'decimal:2',
+            'status' => 'string',
+        ];
+    }
+
+    public const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
 }

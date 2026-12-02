@@ -38,6 +38,20 @@
                 @endforelse
             </ul>
 
+            <h4>Доступні виїзди</h4>
+
+            <ul>
+                @forelse ($tour->departures as $departure)
+                    <li>
+                        {{ $departure->departure_date->format('d.m.Y') }} —
+                        {{ $departure->price }} грн,
+                        доступних місць: {{ $departure->available_places }}
+                    </li>
+                @empty
+                    <li>Доступні виїзди відсутні.</li>
+                @endforelse
+            </ul>
+
             <h4>Програма туру</h4>
 
             <ul>
@@ -55,12 +69,14 @@
                 Назад до каталогу
             </a>
 
-            @if (auth()->user()?->role === 'manager')
+            @can('update', $tour)
                 <a href="{{ route('tours.edit', $tour->id) }}"
                     class="btn btn-warning">
                     Редагувати
                 </a>
+            @endcan
 
+            @can('delete', $tour)
                 <form action="{{ route('tours.destroy', $tour->id) }}"
                     method="POST"
                     class="d-inline"
@@ -73,7 +89,7 @@
                         Видалити
                     </button>
                 </form>
-            @endif
+            @endcan
 
             @if (auth()->user()?->role === 'admin')
                 <a href="{{ route('tours.moderation.index', $tour->id) }}"
