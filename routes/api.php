@@ -2,97 +2,81 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\BookingApiController;
-use App\Http\Controllers\Api\DestinationApiController;
-use App\Http\Controllers\Api\HotelApiController;
-use App\Http\Controllers\Api\ItineraryDayApiController;
-use App\Http\Controllers\Api\PaymentApiController;
-use App\Http\Controllers\Api\TourApiController;
-use App\Http\Controllers\Api\TourCategoryApiController;
-use App\Http\Controllers\Api\TourDepartureApiController;
-use App\Http\Controllers\Api\TourModerationApiController;
-use App\Http\Controllers\Api\TravelerApiController;
-use App\Http\Controllers\Api\UserApiController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BookingApiController;
+use App\Http\Controllers\Api\V1\DestinationApiController;
+use App\Http\Controllers\Api\V1\HotelApiController;
+use App\Http\Controllers\Api\V1\ItineraryDayApiController;
+use App\Http\Controllers\Api\V1\PaymentApiController;
+use App\Http\Controllers\Api\V1\TourApiController;
+use App\Http\Controllers\Api\V1\TourCategoryApiController;
+use App\Http\Controllers\Api\V1\TourDepartureApiController;
+use App\Http\Controllers\Api\V1\TourModerationApiController;
+use App\Http\Controllers\Api\V1\TravelerApiController;
+use App\Http\Controllers\Api\V1\UserApiController;
+use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function () {
+foreach ([
+    'tour',
+    'category',
+    'destination',
+    'hotel',
+    'departure',
+    'day',
+    'booking',
+    'traveler',
+    'payment',
+    'user',
+    'moderationRecord',
+] as $parameter) {
+    Route::pattern($parameter, '[0-9]+');
+}
 
+Route::get('/health', HealthController::class)
+    ->name('api.health');
+
+Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
-        ->middleware('throttle:5,1');
+        ->middleware('throttle:5,1')
+        ->name('register');
 
     Route::post('/login', [AuthController::class, 'login'])
-        ->middleware('throttle:5,1');
+        ->middleware('throttle:5,1')
+        ->name('login');
 
-    Route::get('/tours', [TourApiController::class, 'index']);
-
-    Route::get('/tours/{tour}', [TourApiController::class, 'show'])
-        ->whereNumber('tour');
+    Route::apiResource('tours', TourApiController::class)
+        ->only(['index', 'show']);
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout'])
+            ->name('logout');
 
-        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::apiResource('tours', TourApiController::class)
+            ->except(['index', 'show']);
 
-        Route::post('/tours', [TourApiController::class, 'store']);
+        Route::apiResource('categories', TourCategoryApiController::class);
 
-        Route::put('/tours/{tour}', [TourApiController::class, 'update'])
-            ->whereNumber('tour');
+        Route::apiResource('destinations', DestinationApiController::class);
 
-        Route::delete('/tours/{tour}', [TourApiController::class, 'destroy'])
-            ->whereNumber('tour');
+        Route::apiResource('hotels', HotelApiController::class);
 
-        $resources = [
-            'categories' => [TourCategoryApiController::class, 'category'],
-            'destinations' => [DestinationApiController::class, 'destination'],
-            'hotels' => [HotelApiController::class, 'hotel'],
-            'departures' => [TourDepartureApiController::class, 'departure'],
-            'itinerary' => [ItineraryDayApiController::class, 'day'],
-            'bookings' => [BookingApiController::class, 'booking'],
-            'travelers' => [TravelerApiController::class, 'traveler'],
-            'payments' => [PaymentApiController::class, 'payment'],
-            'users' => [UserApiController::class, 'user'],
-        ];
+        Route::apiResource('departures', TourDepartureApiController::class);
 
-        foreach ($resources as $path => [$controller, $parameter]) {
-            $item = $path.'/{'.$parameter.'}';
+        Route::apiResource('itinerary', ItineraryDayApiController::class)
+            ->parameters(['itinerary' => 'day']);
 
-            Route::get($path, [$controller, 'index']);
+        Route::apiResource('bookings', BookingApiController::class);
 
-            Route::get($item, [$controller, 'show'])
-                ->whereNumber($parameter);
+        Route::apiResource('travelers', TravelerApiController::class);
 
-            Route::post($path, [$controller, 'store']);
+        Route::apiResource('payments', PaymentApiController::class);
 
-            Route::put($item, [$controller, 'update'])
-                ->whereNumber($parameter);
+        Route::apiResource('users', UserApiController::class);
 
-            Route::delete($item, [$controller, 'destroy'])
-                ->whereNumber($parameter);
-        }
-
-        Route::prefix('tours/{id}/moderation')
-            ->where(['id' => '[0-9]+'])
-            ->group(function () {
-
-                Route::get('/', [
-                    TourModerationApiController::class, 'index',
-                ]);
-
-                Route::post('/', [
-                    TourModerationApiController::class, 'store',
-                ]);
-
-                Route::get('/{recordId}', [
-                    TourModerationApiController::class, 'show',
-                ])->whereNumber('recordId');
-
-                Route::put('/{recordId}', [
-                    TourModerationApiController::class, 'update',
-                ])->whereNumber('recordId');
-
-                Route::delete('/{recordId}', [
-                    TourModerationApiController::class, 'destroy',
-                ])->whereNumber('recordId');
-            });
+        Route::scopeBindings()->group(function () {
+            Route::apiResource('tours.moderation', TourModerationApiController::class)
+                ->parameters(['moderation' => 'moderationRecord']);
+        });
     });
 });

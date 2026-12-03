@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use RuntimeException;
+
+class SentryTestController extends Controller
+{
+    public function __invoke(): never
+    {
+        abort_unless(app()->isLocal(), 404);
+
+        throw new RuntimeException(
+            'Тестовий виняток туристичної системи. Лабораторна робота №9.'
+        );
+    }
+}
