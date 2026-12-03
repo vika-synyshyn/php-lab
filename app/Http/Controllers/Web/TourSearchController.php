@@ -15,8 +15,9 @@ class TourSearchController extends Controller
 {
     public function __construct(private readonly TourService $service) {}
 
-    public function search(TourSearchRequest $request): View|JsonResponse
-    {
+    public function search(
+        TourSearchRequest $request
+    ): View|JsonResponse {
         $filters = $request->validated();
 
         $tours = $this->service
@@ -31,8 +32,11 @@ class TourSearchController extends Controller
             ])->response();
         }
 
-        $destinations = $this->service->formOptions()['destinations'];
+        $destinations = $this->service->destinations();
 
-        return view('tours.search', compact('tours', 'destinations', 'filters'));
+        return view(
+            'tours.search',
+            compact('tours', 'destinations', 'filters')
+        );
     }
 }

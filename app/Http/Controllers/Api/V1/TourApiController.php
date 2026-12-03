@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\DTO\TourData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tour\StoreTourRequest;
 use App\Http\Requests\Tour\TourSearchRequest;
@@ -138,7 +139,7 @@ class TourApiController extends Controller
     public function store(StoreTourRequest $request): JsonResponse
     {
         $tour = $this->service->create(
-            $request->validated(),
+            TourData::fromArray($request->validated()),
             $request->user()
         );
 
@@ -179,7 +180,7 @@ class TourApiController extends Controller
         Tour $tour
     ): TourResource {
         return new TourResource(
-            $this->service->update($tour, $request->validated())
+            $this->service->update($tour, TourData::fromArray($request->validated()))
         );
     }
 

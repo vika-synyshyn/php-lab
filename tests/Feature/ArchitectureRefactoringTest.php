@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\DTO\TourData;
 use App\Jobs\SendTourCreatedNotificationJob;
 use App\Models\Booking;
 use App\Models\Destination;
@@ -117,14 +118,14 @@ class ArchitectureRefactoringTest extends TestCase
         $service = app(TourService::class);
 
         try {
-            $service->create([
+            $service->create(TourData::fromArray([
                 'title' => 'Transaction test',
                 'category_id' => $category->id,
                 'destination_id' => $destination->id,
                 'duration_days' => 5,
                 'base_price' => '1000.00',
                 'hotel_ids' => [999999],
-            ], $manager);
+            ]), $manager);
 
             $this->fail('Expected a database exception.');
         } catch (QueryException) {

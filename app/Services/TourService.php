@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\DTO\TourData;
 use App\Jobs\SendTourCreatedNotificationJob;
 use App\Models\Destination;
 use App\Models\Hotel;
@@ -13,6 +14,7 @@ use App\Models\User;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +32,7 @@ class TourService
             'hotels',
         ]);
 
-        if ($publishedOnly || ! in_array($user?->role, ['manager', 'admin'])) {
+        if ($publishedOnly || ! in_array($user?->role, ['manager', 'admin'], true)) {
             $query->where('status', 'published');
         }
 
@@ -43,24 +45,25 @@ class TourService
     {
         return [
             'categories' => TourCategory::orderBy('name')->get(),
-            'destinations' => Destination::orderBy('country')->get(),
+            'destinations' => $this->destinations(),
             'hotels' => Hotel::orderBy('name')->get(),
         ];
     }
 
-    public function create(array $data, User $manager): Tour
+    public function destinations(): Collection
+    {
+        return Destination::orderBy('country')->get();
+    }
+
+    public function create(TourData $data, User $manager): Tour
     {
         return DB::transaction(function () use ($data, $manager): Tour {
-            $hotelIds = $data['hotel_ids'] ?? [];
+            $tour = Tour::create($data->attributes() + [
+                'manager_id' => $manager->id,
+                'status' => 'draft',
+            ]);
 
-            unset($data['hotel_ids']);
-
-            $data['manager_id'] = $manager->id;
-            $data['status'] = 'draft';
-
-            $tour = Tour::create($data);
-
-            $tour->hotels()->sync($hotelIds);
+            $tour->hotels()->sync($data->hotelIds ?? []);
 
             SendTourCreatedNotificationJob::dispatch($tour->id)
                 ->afterCommit();
@@ -69,25 +72,21 @@ class TourService
         });
     }
 
-    public function update(Tour $tour, array $data): Tour
+    public function update(Tour $tour, TourData $data): Tour
     {
         return DB::transaction(function () use ($tour, $data): Tour {
-            $hotelIds = $data['hotel_ids'] ?? null;
-
-            unset($data['hotel_ids']);
-
             if ($tour->itineraryDays()
-                ->where('day_number', '>', $data['duration_days'])
+                ->where('day_number', '>', $data->durationDays)
                 ->exists()) {
                 throw ValidationException::withMessages([
                     'duration_days' => 'Тривалість туру не може бути меншою за останній день його програми.',
                 ]);
             }
 
-            $tour->update($data);
+            $tour->update($data->attributes());
 
-            if ($hotelIds !== null) {
-                $tour->hotels()->sync($hotelIds);
+            if ($data->hotelIds !== null) {
+                $tour->hotels()->sync($data->hotelIds);
             }
 
             return $tour->load(['category', 'destination', 'hotels']);

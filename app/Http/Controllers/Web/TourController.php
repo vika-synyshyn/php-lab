@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\DTO\TourData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tour\StoreTourRequest;
 use App\Http\Requests\Tour\UpdateTourRequest;
@@ -50,7 +51,10 @@ class TourController extends Controller
 
     public function store(StoreTourRequest $request): RedirectResponse
     {
-        $this->service->create($request->validated(), $request->user());
+        $this->service->create(
+            TourData::fromArray($request->validated()),
+            $request->user()
+        );
 
         return redirect()->route('tours.index')
             ->with('success', 'Туристичну пропозицію успішно створено!');
@@ -67,11 +71,10 @@ class TourController extends Controller
 
     public function update(UpdateTourRequest $request, Tour $tour): RedirectResponse
     {
-
         $data = $request->validated();
         $data['hotel_ids'] ??= [];
 
-        $this->service->update($tour, $data);
+        $this->service->update($tour, TourData::fromArray($data));
 
         return redirect()->route('tours.index')
             ->with('success', 'Туристичну пропозицію успішно оновлено!');
@@ -79,7 +82,6 @@ class TourController extends Controller
 
     public function destroy(Tour $tour): RedirectResponse
     {
-
         $this->authorize('delete', $tour);
 
         try {
