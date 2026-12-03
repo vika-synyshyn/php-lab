@@ -97,11 +97,6 @@
                                                     "type": "string",
                                                     "format": "date-time",
                                                     "nullable": true
-                                                },
-                                                "email_verified_at": {
-                                                    "type": "string",
-                                                    "format": "date-time",
-                                                    "nullable": true
                                                 }
                                             }
                                         },
@@ -194,11 +189,6 @@
                                                     "nullable": true
                                                 },
                                                 "updated_at": {
-                                                    "type": "string",
-                                                    "format": "date-time",
-                                                    "nullable": true
-                                                },
-                                                "email_verified_at": {
                                                     "type": "string",
                                                     "format": "date-time",
                                                     "nullable": true
@@ -4516,7 +4506,7 @@
                 ]
             }
         },
-        "/tours/{id}/moderation": {
+        "/tours/{tour}/moderation": {
             "get": {
                 "tags": [
                     "Moderation"
@@ -4526,7 +4516,7 @@
                 "operationId": "TourModerationApiController_index",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "tour",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4657,7 +4647,7 @@
                 "operationId": "TourModerationApiController_store",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "tour",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4760,7 +4750,7 @@
                 ]
             }
         },
-        "/tours/{id}/moderation/{recordId}": {
+        "/tours/{tour}/moderation/{moderationRecord}": {
             "get": {
                 "tags": [
                     "Moderation"
@@ -4770,7 +4760,7 @@
                 "operationId": "TourModerationApiController_show",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "tour",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4779,7 +4769,7 @@
                         }
                     },
                     {
-                        "name": "recordId",
+                        "name": "moderationRecord",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4861,7 +4851,7 @@
                 "operationId": "TourModerationApiController_update",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "tour",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4870,7 +4860,7 @@
                         }
                     },
                     {
-                        "name": "recordId",
+                        "name": "moderationRecord",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4981,7 +4971,7 @@
                 "operationId": "TourModerationApiController_destroy",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "tour",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4990,7 +4980,7 @@
                         }
                     },
                     {
-                        "name": "recordId",
+                        "name": "moderationRecord",
                         "in": "path",
                         "required": true,
                         "schema": {

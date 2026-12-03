@@ -52,7 +52,7 @@
         </div>
     </div>
 
-    <h4>Знайдено туристичних пропозицій: {{ $tours->count() }}</h4>
+    <h4>Знайдено туристичних пропозицій: {{ $tours->total() }}</h4>
 
     <table class="table table-bordered table-striped">
         <thead class="table-dark">
@@ -93,6 +93,8 @@
             @endforelse
         </tbody>
     </table>
+
+    {{ $tours->links() }}
 
     <a href="{{ route('tours.index') }}" class="btn btn-secondary">
         Назад до каталогу

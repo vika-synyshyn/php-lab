@@ -65,6 +65,8 @@
         </tbody>
     </table>
 
+    {{ $records->links() }}
+
     <a href="{{ route('tours.index') }}" class="btn btn-secondary">
         Назад до каталогу
     </a>

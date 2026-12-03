@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -53,4 +55,15 @@ class Booking extends Model
     }
 
     public const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
+
+    public function allowedStatuses(): array
+    {
+        return match ($this->status) {
+            'pending' => ['pending', 'confirmed', 'cancelled'],
+            'confirmed' => ['confirmed', 'completed', 'cancelled'],
+            'completed' => ['completed'],
+            'cancelled' => ['cancelled'],
+            default => [],
+        };
+    }
 }
